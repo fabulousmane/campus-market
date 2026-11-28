@@ -8,7 +8,7 @@ import SignInForm from "../../app/sign-in-form";
 import SignInPage from "../../app/sign-in/page";
 
 describe("sign-in screen", () => {
-  it("shows a fake demo phone number and the shared demo password", () => {
+  it("shows fake credentials and submits through the hydrated sign-in form", () => {
     const html = renderToStaticMarkup(createElement(SignInForm, {
       demoPhone: seedUsers[0].phone,
       demoPassword: DEMO_PASSWORD
@@ -19,17 +19,16 @@ describe("sign-in screen", () => {
     expect(html).toContain("Demo credentials");
     expect(html).toContain('action="/api/auth/login"');
     expect(html).toContain('method="post"');
-    expect(html).toContain('data-demo-sign-in="true"');
-    expect(html).toContain('src="/sign-in.js"');
+    expect(html).not.toContain("sign-in.js");
   });
 
-  it("uses a same-origin fetch fallback and writes server messages as text", () => {
-    const script = readFileSync("public/sign-in.js", "utf8");
+  it("uses the same-origin login API in the hydrated form", () => {
+    const source = readFileSync("app/sign-in-form.tsx", "utf8");
 
-    expect(script).toContain("event.preventDefault()");
-    expect(script).toContain('fetch(form.action');
-    expect(script).toContain("error.textContent");
-    expect(script).not.toContain("innerHTML");
+    expect(source).toContain('"use client"');
+    expect(source).toContain("onSubmit={submit}");
+    expect(source).toContain('fetch("/api/auth/login"');
+    expect(source).not.toContain("<script");
   });
 
   it("renders the sign-in screen with the visible demo credentials", async () => {

@@ -1,7 +1,18 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
 interface SignInFormProps {
   demoPhone: string;
   demoPassword: string;
   initialError?: string;
+}
+
+interface LoginResponse {
+  error?: {
+    code: string;
+    message: string;
+  };
 }
 
 export default function SignInForm({
@@ -9,6 +20,37 @@ export default function SignInForm({
   demoPassword,
   initialError = ""
 }: SignInFormProps) {
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState(initialError);
+  const [submitting, setSubmitting] = useState(false);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone, password })
+      });
+      const body = await response.json() as LoginResponse;
+
+      if (!response.ok) {
+        setError(body.error?.message ?? "Sign-in failed. Please try again.");
+        return;
+      }
+
+      window.location.assign("/");
+    } catch {
+      setError("Unable to reach the demo right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <section className="sign-in-card" aria-labelledby="sign-in-title">
       <p className="eyebrow">Demo access</p>
@@ -24,8 +66,8 @@ export default function SignInForm({
       <form
         action="/api/auth/login"
         className="sign-in-form"
-        data-demo-sign-in="true"
         method="post"
+        onSubmit={submit}
       >
         <label htmlFor="phone">Demo phone number</label>
         <input
@@ -34,8 +76,10 @@ export default function SignInForm({
           inputMode="tel"
           maxLength={32}
           name="phone"
+          onChange={(event) => setPhone(event.target.value)}
           required
           type="tel"
+          value={phone}
         />
         <label htmlFor="password">Shared demo password</label>
         <input
@@ -43,22 +87,23 @@ export default function SignInForm({
           id="password"
           maxLength={128}
           name="password"
+          onChange={(event) => setPassword(event.target.value)}
           required
           type="password"
+          value={password}
         />
         <p
           className="form-error"
-          hidden={!initialError}
+          hidden={!error}
           id="sign-in-error"
           role="alert"
         >
-          {initialError}
+          {error}
         </p>
-        <button className="primary-button" type="submit">
-          Sign in to browse
+        <button className="primary-button" disabled={submitting} type="submit">
+          {submitting ? "Signing in…" : "Sign in to browse"}
         </button>
       </form>
-      <script defer src="/sign-in.js" />
     </section>
   );
 }
