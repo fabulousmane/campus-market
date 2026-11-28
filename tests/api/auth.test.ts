@@ -14,6 +14,31 @@ function loginRequest(body: unknown): Request {
 }
 
 describe("POST /api/auth/login", () => {
+  it("supports a native form submission and redirects after setting the session cookie", async () => {
+    const user = seedUsers[0];
+    const response = await login(new Request("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ phone: user.phone, password: DEMO_PASSWORD })
+    }));
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("http://localhost/");
+    expect(response.headers.get("set-cookie")).toMatch(/campus-market-session=[^;]+/);
+  });
+
+  it("redirects invalid native form submissions without exposing credentials or creating a session", async () => {
+    const response = await login(new Request("http://localhost/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ phone: seedUsers[0].phone, password: "wrong" })
+    }));
+
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("http://localhost/sign-in?error=INVALID_LOGIN");
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+
   it("creates a server-checked session for a seeded demo user", async () => {
     const user = seedUsers[0];
     const response = await login(loginRequest({ phone: user.phone, password: DEMO_PASSWORD }));
