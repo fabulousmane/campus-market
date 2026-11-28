@@ -23,7 +23,7 @@ describe("browse rules", () => {
 
   it("omits contacts for an unrelated reader and includes them for the seller or live holder", () => {
     const now = new Date("2030-01-01T00:00:00.000Z");
-    const heldItem = { ...item, holdExpiresAt: new Date("2030-01-01T00:15:00.000Z"), holderId: "buyer-test" };
+    const heldItem = { ...item, expiresAt: new Date("2030-01-01T00:15:00.000Z").toISOString(), holderId: "buyer-test" };
     const publicView = projectItem(heldItem, { viewerId: "other-test", now });
     const sellerView = projectItem(heldItem, { viewerId: "seller-test", now });
     const holderView = projectItem(heldItem, { viewerId: "buyer-test", now });
@@ -34,7 +34,7 @@ describe("browse rules", () => {
   });
 
   it("does not expose expired-holder contacts", () => {
-    const expiredItem = { ...item, holdExpiresAt: new Date("2030-01-01T00:00:00.000Z"), holderId: "buyer-test" };
+    const expiredItem = { ...item, expiresAt: new Date("2030-01-01T00:00:00.000Z").toISOString(), holderId: "buyer-test" };
 
     expect(projectItem(expiredItem, {
       viewerId: "buyer-test",

@@ -1,11 +1,6 @@
-import type { Item } from "../store/store";
+import type { Item, ItemHold } from "../store/store";
 
 export type ItemStatus = "Listed" | "Held" | "Sold";
-
-export interface ItemHold {
-  holderId: string;
-  holdExpiresAt: Date | string;
-}
 
 export interface BrowseViewer {
   viewerId?: string;
@@ -39,15 +34,15 @@ export function projectItem(
 ): BrowseItem {
   const hasLiveHold = Boolean(
     item.holderId &&
-    item.holdExpiresAt &&
-    new Date(item.holdExpiresAt).getTime() > viewer.now.getTime()
+    item.expiresAt &&
+    new Date(item.expiresAt).getTime() > viewer.now.getTime()
   );
   const result: BrowseItem = {
     id: item.id,
     title: item.title,
     priceNaira: item.priceNaira,
     sellerName: item.sellerName,
-    status: itemStatus(item.sold, item.holdExpiresAt ?? null, viewer.now)
+    status: itemStatus(item.sold, item.expiresAt ?? null, viewer.now)
   };
 
   if (viewer.viewerId === item.sellerId || (hasLiveHold && viewer.viewerId === item.holderId)) {
@@ -57,6 +52,14 @@ export function projectItem(
   return result;
 }
 
-export function browseItems(items: readonly Item[], now = new Date()): BrowseItem[] {
-  return items.map((item) => projectItem(item, { now }));
+export function browseItems(
+  items: readonly Item[],
+  now = new Date(),
+  holds: ReadonlyMap<string, ItemHold> = new Map(),
+  viewerId?: string
+): BrowseItem[] {
+  return items.map((item) => projectItem(
+    { ...item, ...holds.get(item.id) },
+    { now, viewerId }
+  ));
 }

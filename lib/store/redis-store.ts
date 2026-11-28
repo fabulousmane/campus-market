@@ -1,5 +1,5 @@
 import { seedItems, seedUsers } from "./seed";
-import type { DemoUser, Item, Store } from "./store";
+import type { DemoUser, Item, ItemHold, Store } from "./store";
 
 interface RedisStoreOptions {
   keyPrefix?: string;
@@ -34,6 +34,59 @@ export class RedisStore implements Store {
 
   async listUsers(): Promise<readonly DemoUser[]> {
     return this.readSeeded("users", seedUsers);
+  }
+
+  async getItem(itemId: string): Promise<Item | null> {
+    const items = await this.listItems();
+
+    return items.find((item) => item.id === itemId) ?? null;
+  }
+
+  async getHold(itemId: string): Promise<ItemHold | null> {
+    const key = `${this.keyPrefix}:hold:${itemId}`;
+    const result = await this.command<[string, number] | null>([
+      "EVAL",
+      "local value = redis.call('GET', KEYS[1]); if not value then return nil end; local ttl = redis.call('PTTL', KEYS[1]); if ttl <= 0 then return nil end; local record = cjson.decode(value); local now = redis.call('TIME'); local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000); if tonumber(record.expiresAt) <= nowMs then return nil end; return {value, ttl}",
+      "1",
+      key
+    ]);
+
+    if (!result || result.length !== 2 || result[1] <= 0) {
+      return null;
+    }
+
+    const record = JSON.parse(result[0]) as { holderId: string; expiresAt: number };
+
+    return {
+      holderId: record.holderId,
+      expiresAt: new Date(record.expiresAt).toISOString()
+    };
+  }
+
+  async acquireHold(itemId: string, holderId: string): Promise<ItemHold | null> {
+    if (!(await this.getItem(itemId))) {
+      return null;
+    }
+
+    const key = `${this.keyPrefix}:hold:${itemId}`;
+    const result = await this.command<[string, number] | null>([
+      "EVAL",
+      "local now = redis.call('TIME'); local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000); local existing = redis.call('GET', KEYS[1]); if existing then local record = cjson.decode(existing); if tonumber(record.expiresAt) > nowMs then if record.holderId == ARGV[1] then return {existing, redis.call('PTTL', KEYS[1])} end; return nil end; redis.call('DEL', KEYS[1]) end; local expiresAt = nowMs + 900000; local value = cjson.encode({holderId = ARGV[1], expiresAt = expiresAt}); local acquired = redis.call('SET', KEYS[1], value, 'NX', 'EX', 900); if not acquired then return nil end; return {value, redis.call('PTTL', KEYS[1])}",
+      "1",
+      key,
+      holderId
+    ]);
+
+    if (!result || result.length !== 2 || result[1] <= 0) {
+      return null;
+    }
+
+    const record = JSON.parse(result[0]) as { holderId: string; expiresAt: number };
+
+    return {
+      holderId: record.holderId,
+      expiresAt: new Date(record.expiresAt).toISOString()
+    };
   }
 
   async findUserByPhone(phone: string): Promise<DemoUser | null> {

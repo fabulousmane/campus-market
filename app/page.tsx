@@ -11,8 +11,17 @@ const naira = new Intl.NumberFormat("en-NG", {
 });
 
 export default async function Page() {
-  const storedItems = await getStore().listItems();
-  const browseList = browseItems(storedItems);
+  const store = getStore();
+  const storedItems = await store.listItems();
+  const holds = await Promise.all(storedItems.map((item) => store.getHold(item.id)));
+  const holdMap = new Map(
+    storedItems.flatMap((item, index) => {
+      const currentHold = holds[index];
+
+      return currentHold ? [[item.id, currentHold] as const] : [];
+    })
+  );
+  const browseList = browseItems(storedItems, new Date(), holdMap);
 
   return (
     <main className="market-page">
@@ -37,7 +46,7 @@ export default async function Page() {
               <div className="item-card-top">
                 <span className={`item-status status-${item.status.toLowerCase()}`}>{item.status}</span>
               </div>
-              <h3>{item.title}</h3>
+              <h3><Link className="item-title-link" href={`/items/${item.id}`}>{item.title}</Link></h3>
               <p className="item-price">{naira.format(item.priceNaira)}</p>
               <p className="seller-name">Seller: {item.sellerName}</p>
             </li>

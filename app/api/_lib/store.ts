@@ -2,10 +2,10 @@ import { InMemoryStore } from "../../../lib/store/memory-store";
 import { RedisStore } from "../../../lib/store/redis-store";
 import type { Store } from "../../../lib/store/store";
 
-let store: Store | undefined;
+const storeRegistry = globalThis as typeof globalThis & { campusMarketStore?: Store };
 
 export function getStore(): Store {
-  if (!store) {
+  if (!storeRegistry.campusMarketStore) {
     const hasRedisUrl = Boolean(process.env.REDIS_REST_URL);
     const hasRedisToken = Boolean(process.env.REDIS_REST_TOKEN);
 
@@ -14,13 +14,13 @@ export function getStore(): Store {
     }
 
     if (hasRedisUrl && hasRedisToken) {
-      store = new RedisStore();
+      storeRegistry.campusMarketStore = new RedisStore();
     } else if (process.env.NODE_ENV === "production") {
       throw new Error("Redis environment variables are required in production.");
     } else {
-      store = new InMemoryStore();
+      storeRegistry.campusMarketStore = new InMemoryStore();
     }
   }
 
-  return store;
+  return storeRegistry.campusMarketStore;
 }

@@ -3,6 +3,10 @@ export interface LoginInput {
   password: string;
 }
 
+export interface HoldInput {
+  itemId: string;
+}
+
 export type SchemaResult<T> =
   | { success: true; data: T }
   | { success: false };
@@ -31,4 +35,22 @@ export function parseLoginInput(value: unknown): SchemaResult<LoginInput> {
     success: true,
     data: { phone: record.phone, password: record.password }
   };
+}
+
+export function parseHoldInput(value: unknown): SchemaResult<HoldInput> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { success: false };
+  }
+
+  const record = value as Record<string, unknown>;
+
+  if (
+    Object.keys(record).length !== 1 ||
+    typeof record.itemId !== "string" ||
+    !/^[a-zA-Z0-9_-]{1,64}$/.test(record.itemId)
+  ) {
+    return { success: false };
+  }
+
+  return { success: true, data: { itemId: record.itemId } };
 }

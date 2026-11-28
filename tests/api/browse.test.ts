@@ -4,7 +4,7 @@ import { InMemoryStore } from "../../lib/store/memory-store";
 
 describe("GET /api/items", () => {
   it("returns all 12 seeded items with display fields and a derived status, without contacts", async () => {
-    const response = await GET();
+    const response = await GET(new Request("http://localhost/api/items"));
     const body = await response.json();
 
     expect(response.status).toBe(200);
