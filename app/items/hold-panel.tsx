@@ -170,7 +170,7 @@ export default function HoldPanel({
           <strong>Your 15-minute hold is active</strong>
           <span
             aria-label={`Time remaining: ${remaining > 0 ? countdownLabel(remaining) : "0:00"}`}
-            className="countdown-time"
+            className="countdown-time mono-text"
             role="timer"
           >
             {remaining > 0 ? countdownLabel(remaining) : "0:00"}

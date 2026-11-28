@@ -24,8 +24,11 @@ export default function MarketplaceHeader({
     <header className="market-topbar">
       <div className="market-topbar-inner">
         <Link aria-label="Campus Market home" className="market-brand" href="/">
-          <span>Campus</span>
-          <strong>Market</strong>
+          <span aria-hidden="true" className="brand-mark">CM</span>
+          <span className="brand-name">
+            <span>Campus</span>
+            <strong>Market</strong>
+          </span>
         </Link>
         <nav aria-label="Marketplace status filters" className="market-filter-nav">
           {statusFilters.map((filter) => (
@@ -45,7 +48,7 @@ export default function MarketplaceHeader({
           </span>
           {viewerName
             ? (
-              <span aria-label={`Signed in: ${viewerName}`} className="account-pill">
+              <span aria-label={`Signed in: ${viewerName}`} className="account-pill signed-in-pill">
                 <span className="account-prefix">Signed in: </span>{viewerName}
               </span>
             )

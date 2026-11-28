@@ -59,11 +59,14 @@ export default async function ItemPage({ params }: ItemPageProps) {
         <Link className="back-link" href="/">← Back to Campus Market</Link>
         <div className="item-detail-layout">
           <article className="item-detail-card">
-            <p className="eyebrow">Campus listing · Student seller</p>
+            <div className="detail-meta">
+              <p className="eyebrow">Campus listing · Student seller</p>
+              <span className="item-id">Campus item · {item.id}</span>
+            </div>
             <h1>{projection.title}</h1>
             <p className="seller-name">Sold by {projection.sellerName}</p>
             <div className="detail-price-row">
-              <p className="detail-price">{naira.format(projection.priceNaira)}</p>
+              <p className="detail-price money-text">{naira.format(projection.priceNaira)}</p>
             </div>
             <p className="detail-copy">
               Reserve this campus listing for 15 minutes while you decide.

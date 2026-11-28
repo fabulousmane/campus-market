@@ -83,10 +83,13 @@ export default async function Page({ searchParams }: PageProps = {}) {
                           : "Out of stock"}
                     </span>
                   </div>
+                  <div className="item-card-tags">
+                    <span className="campus-tag">Campus listing</span>
+                    <span className="seller-tag">Trusted campus seller</span>
+                  </div>
                   <h2><Link className="item-title-link" href={`/items/${item.id}`}>{item.title}</Link></h2>
-                  <p className="item-price">{naira.format(item.priceNaira)}</p>
+                  <p className="item-price money-text">{naira.format(item.priceNaira)}</p>
                   <p className="seller-name">Seller: {item.sellerName}</p>
-                  <span className="seller-tag">Campus seller</span>
                   <Link className="card-action" href={`/items/${item.id}`}>View listing</Link>
                 </div>
               </li>
