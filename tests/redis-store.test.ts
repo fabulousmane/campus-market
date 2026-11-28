@@ -6,7 +6,7 @@ const redisConfigured = Boolean(process.env.REDIS_REST_URL && process.env.REDIS_
 const keyPrefix = `campus-market:test:${crypto.randomUUID()}`;
 
 describe.skipIf(!redisConfigured)("Redis store contract", () => {
-  defineStoreContract(() => new RedisStore({ keyPrefix }));
+  const sessionIds = defineStoreContract(() => new RedisStore({ keyPrefix }));
 
   afterAll(async () => {
     const url = process.env.REDIS_REST_URL;
@@ -19,7 +19,12 @@ describe.skipIf(!redisConfigured)("Redis store contract", () => {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(["DEL", `${keyPrefix}:items`, `${keyPrefix}:users`])
+        body: JSON.stringify([
+          "DEL",
+          `${keyPrefix}:items`,
+          `${keyPrefix}:users`,
+          ...sessionIds.map((sessionId) => `${keyPrefix}:sessions:${sessionId}`)
+        ])
       });
 
       if (!response.ok) {

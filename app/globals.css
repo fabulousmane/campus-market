@@ -14,13 +14,227 @@ body {
   min-height: 100vh;
 }
 
-.landing {
+.market-page,
+.sign-in-page {
+  width: min(100% - 2rem, 72rem);
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+}
+
+.market-header,
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.market-header {
+  padding-bottom: 2rem;
+  border-bottom: 1px solid #ded9d1;
+}
+
+.market-header h1,
+.section-heading h2 {
+  margin: 0;
+}
+
+.market-header h1 {
+  font-size: clamp(2rem, 7vw, 3rem);
+}
+
+.market-header .eyebrow,
+.section-heading .eyebrow {
+  margin: 0 0 0.5rem;
+}
+
+.sign-in-link,
+.primary-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #33241f;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.sign-in-link {
+  padding: 0.65rem 1rem;
+}
+
+.items-section {
+  padding-top: 2rem;
+}
+
+.section-heading {
+  align-items: end;
+  margin-bottom: 1.25rem;
+}
+
+.section-heading h2 {
+  font-size: clamp(1.35rem, 4vw, 2rem);
+}
+
+.item-count,
+.seller-name {
+  color: #665d55;
+}
+
+.item-grid {
   display: grid;
-  min-height: 100vh;
-  align-content: center;
-  justify-items: center;
-  padding: 2rem;
-  text-align: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item-card {
+  min-width: 0;
+  padding: 1.25rem;
+  border: 1px solid #ded9d1;
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.item-card h3 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.item-card p {
+  margin: 0.5rem 0 0;
+}
+
+.item-card .item-price {
+  color: #33241f;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.item-status {
+  display: inline-block;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  background: #e8eee8;
+  color: #28523c;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.status-held {
+  background: #fff1cf;
+  color: #755312;
+}
+
+.status-sold {
+  background: #eee9e5;
+  color: #625a54;
+}
+
+.sign-in-page {
+  max-width: 34rem;
+}
+
+.back-link {
+  color: #514b45;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.sign-in-card {
+  margin-top: 2rem;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid #ded9d1;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.sign-in-card h1 {
+  margin: 0;
+}
+
+.sign-in-copy {
+  color: #514b45;
+  line-height: 1.55;
+}
+
+.demo-credentials {
+  display: grid;
+  gap: 0.35rem;
+  margin: 1.25rem 0;
+  padding: 1rem;
+  border-radius: 0.7rem;
+  background: #f7f5f1;
+  overflow-wrap: anywhere;
+}
+
+.sign-in-form {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.sign-in-form label {
+  margin-top: 0.5rem;
+  font-weight: 700;
+}
+
+.sign-in-form input {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #bdb5ab;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #24211f;
+  font: inherit;
+}
+
+.primary-button {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+}
+
+.primary-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.form-error {
+  margin: 0.25rem 0;
+  color: #9c2525;
+}
+
+@media (max-width: 700px) {
+  .market-page,
+  .sign-in-page {
+    padding-top: 1.25rem;
+  }
+
+  .market-header {
+    align-items: flex-start;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+  }
+
+  .item-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 420px) {
+  .item-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .eyebrow {
@@ -33,16 +247,4 @@ body {
 h1 {
   margin: 0.5rem 0;
   font-size: clamp(2.5rem, 8vw, 4.5rem);
-}
-
-.intro {
-  max-width: 32rem;
-  color: #514b45;
-  font-size: 1.125rem;
-  line-height: 1.6;
-}
-
-.status {
-  margin-top: 2rem;
-  color: #665d55;
 }

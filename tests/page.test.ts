@@ -4,9 +4,14 @@ import { describe, expect, it } from "vitest";
 import Page from "../app/page";
 
 describe("home page", () => {
-  it("renders the Campus Market landing page", () => {
-    const html = renderToStaticMarkup(createElement(Page));
+  it("renders the Campus Market browse page with seeded listings", async () => {
+    const html = renderToStaticMarkup(await Page());
 
     expect(html).toContain("Campus Market");
+    expect(html).toContain("Calculus textbook");
+    expect(html).toContain("Listed");
+    expect(html).toContain("₦");
+    expect(html).not.toContain("sellerContact");
+    expect(html).not.toContain("000-000-0001");
   });
 });

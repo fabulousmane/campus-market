@@ -36,6 +36,37 @@ export class RedisStore implements Store {
     return this.readSeeded("users", seedUsers);
   }
 
+  async findUserByPhone(phone: string): Promise<DemoUser | null> {
+    const users = await this.listUsers();
+
+    return users.find((user) => user.phone === phone) ?? null;
+  }
+
+  async createSession(sessionId: string, userId: string, ttlSeconds: number): Promise<void> {
+    await this.command([
+      "SET",
+      `${this.keyPrefix}:sessions:${sessionId}`,
+      userId,
+      "EX",
+      String(ttlSeconds)
+    ]);
+  }
+
+  async getUserForSession(sessionId: string): Promise<DemoUser | null> {
+    const userId = await this.command<string | null>([
+      "GET",
+      `${this.keyPrefix}:sessions:${sessionId}`
+    ]);
+
+    if (userId === null) {
+      return null;
+    }
+
+    const users = await this.listUsers();
+
+    return users.find((user) => user.id === userId) ?? null;
+  }
+
   private async readSeeded<T>(name: string, seed: readonly T[]): Promise<readonly T[]> {
     const key = `${this.keyPrefix}:${name}`;
     const existing = await this.command<string | null>(["GET", key]);

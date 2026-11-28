@@ -17,4 +17,7 @@ export interface DemoUser {
 export interface Store {
   listItems(): Promise<readonly Item[]>;
   listUsers(): Promise<readonly DemoUser[]>;
+  findUserByPhone(phone: string): Promise<DemoUser | null>;
+  createSession(sessionId: string, userId: string, ttlSeconds: number): Promise<void>;
+  getUserForSession(sessionId: string): Promise<DemoUser | null>;
 }
