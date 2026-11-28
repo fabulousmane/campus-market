@@ -12,6 +12,10 @@ export interface ItemEditInput {
   priceNaira: number;
 }
 
+export interface PurchaseInput {
+  paymentMethod: "wallet" | "online";
+}
+
 export type SchemaResult<T> =
   | { success: true; data: T }
   | { success: false };
@@ -71,6 +75,25 @@ export function parseEmptyInput(value: unknown): SchemaResult<Record<string, nev
   }
 
   return { success: true, data: {} };
+}
+
+export function parsePurchaseInput(value: unknown): SchemaResult<PurchaseInput> {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== 1
+  ) {
+    return { success: false };
+  }
+
+  const record = value as Record<string, unknown>;
+
+  if (record.paymentMethod !== "wallet" && record.paymentMethod !== "online") {
+    return { success: false };
+  }
+
+  return { success: true, data: { paymentMethod: record.paymentMethod } };
 }
 
 export function parseItemEditInput(value: unknown): SchemaResult<ItemEditInput> {

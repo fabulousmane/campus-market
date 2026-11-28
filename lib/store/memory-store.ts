@@ -1,11 +1,14 @@
 import { seedItems, seedUsers } from "./seed";
-import type { DemoUser, Item, ItemHold, Store } from "./store";
+import type { DemoUser, Item, ItemHold, PurchaseResult, Store } from "./store";
+
+const INITIAL_WALLET_BALANCE = 10_000;
 
 export class InMemoryStore implements Store {
   private readonly items: Item[] = [...structuredClone(seedItems)];
   private readonly sessions = new Map<string, { userId: string; expiresAt: number }>();
   private readonly holds = new Map<string, { holderId: string; expiresAt: number }>();
   private readonly lastHolds = new Map<string, { holderId: string; expiresAt: number }>();
+  private readonly wallets = new Map<string, number>();
 
   async listItems(): Promise<readonly Item[]> {
     return structuredClone(this.items);
@@ -62,6 +65,27 @@ export class InMemoryStore implements Store {
     return { holderId, expiresAt: new Date(expiresAt).toISOString() };
   }
 
+  async releaseHold(itemId: string, holderId: string): Promise<boolean> {
+    const hold = this.holds.get(itemId);
+    const now = Date.now();
+
+    if (!hold || hold.expiresAt <= now || hold.holderId !== holderId) {
+      if (hold && hold.expiresAt <= now) {
+        this.holds.delete(itemId);
+      }
+
+      return false;
+    }
+
+    this.holds.delete(itemId);
+
+    if (this.lastHolds.get(itemId)?.holderId === holderId) {
+      this.lastHolds.delete(itemId);
+    }
+
+    return true;
+  }
+
   async markItemSold(itemId: string): Promise<Item | null> {
     const item = this.items.find((candidate) => candidate.id === itemId);
 
@@ -91,6 +115,53 @@ export class InMemoryStore implements Store {
     item.confirmedBuyerId = buyerId;
 
     return structuredClone(item);
+  }
+
+  async getWalletBalance(userId: string): Promise<number> {
+    return this.wallets.get(userId) ?? INITIAL_WALLET_BALANCE;
+  }
+
+  async completePurchase(itemId: string, buyerId: string): Promise<PurchaseResult> {
+    const item = this.items.find((candidate) => candidate.id === itemId);
+
+    if (!item) {
+      return { status: "not_available" };
+    }
+
+    const balanceNaira = this.wallets.get(buyerId) ?? INITIAL_WALLET_BALANCE;
+
+    if (item.sold) {
+      return item.confirmedBuyerId === buyerId
+        ? { status: "completed", item: structuredClone(item), balanceNaira }
+        : { status: "not_available" };
+    }
+
+    const hold = this.holds.get(itemId);
+
+    if (!hold || hold.expiresAt <= Date.now() || hold.holderId !== buyerId) {
+      return { status: "not_available" };
+    }
+
+    if (balanceNaira < item.priceNaira) {
+      return {
+        status: "insufficient_funds",
+        balanceNaira,
+        priceNaira: item.priceNaira
+      };
+    }
+
+    const remainingBalance = balanceNaira - item.priceNaira;
+    this.wallets.set(buyerId, remainingBalance);
+    item.sold = true;
+    item.confirmedBuyerId = buyerId;
+    this.holds.delete(itemId);
+    this.lastHolds.delete(itemId);
+
+    return {
+      status: "completed",
+      item: structuredClone(item),
+      balanceNaira: remainingBalance
+    };
   }
 
   async updateItem(

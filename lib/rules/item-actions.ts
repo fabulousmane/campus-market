@@ -13,6 +13,10 @@ export function confirmIssue(
   buyerId: string,
   now: Date
 ): AppError | null {
+  if (item.sold) {
+    return appError("ITEM_SOLD", "This item has already been sold.");
+  }
+
   if (!hold) {
     return appError("NOT_HOLDER", "Only the current holder can confirm this purchase.");
   }
@@ -23,10 +27,6 @@ export function confirmIssue(
 
   if (Date.parse(hold.expiresAt) <= now.getTime()) {
     return appError("HOLD_EXPIRED", "The hold has expired.");
-  }
-
-  if (item.sold) {
-    return appError("ITEM_SOLD", "This item has already been sold.");
   }
 
   return null;

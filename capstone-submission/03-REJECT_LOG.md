@@ -81,3 +81,31 @@
 - **Originally selected:** Use the edit form's `maxLength={60}` attribute as the title boundary.
 - **Why changed:** Browser-only limits can be bypassed by direct requests, and trimming before validation could accept an overlong raw value padded with whitespace.
 - **Replacement:** Enforce the 60-character raw limit in the shared server-side schema before trimming or business logic; retain the browser limit as a usability aid.
+
+## Follow-up branch: hold cancellation and marketplace refresh
+
+### 13. Add new `FORBIDDEN` and `CONFLICT` error codes for hold cancellation
+
+- **Originally requested:** Use `403 FORBIDDEN` for a non-holder and `409 CONFLICT` when no active hold exists.
+- **Why changed:** The reviewed project contract restricts error codes to the existing eight-code allowlist, and the error envelope must remain consistent across API routes and stores.
+- **Replacement:** Return the existing `NOT_HOLDER` code with HTTP 403 for a different authenticated buyer, and `HOLD_EXPIRED` with HTTP 409 when no active hold remains. Successful cancellation returns `{ released: true }`.
+
+### 14. Use the display term "available" as a persisted item status
+
+- **Originally requested:** Return the item immediately to `available` after cancellation.
+- **Why changed:** The domain's persisted facts never include a status field; read-time status is derived as `Sold`, `Held`, or `Listed`, and existing contracts depend on those canonical labels.
+- **Replacement:** Atomically delete only the matching active hold. Item reads immediately derive `Listed`; the UI presents that state as “In Stock · Available.”
+
+## Follow-up branch: demo purchase flow
+
+### 15. Preserve confirmation as a payment-free acknowledgement
+
+- **Originally suggested:** Keep the existing buyer-confirmation route as a simple acknowledgement and show a success message before any payment choice.
+- **Why changed:** The requested demo purchase needs to demonstrate sufficient funds, prevent overdrafts, and make a completed purchase unavailable to later buyers; an acknowledgement alone could claim success without charging the demo balance or selling the item.
+- **Replacement:** Add an explicit wallet/online choice. Online returns an unavailable message without changing data; wallet purchase atomically checks the active hold and balance, deducts the price, marks Sold, records the buyer, and releases the hold. The wallet is fictional, starts at ₦10,000, and has no real payment or top-up integration.
+
+### 16. Classify a repeated purchase attempt after Sold
+
+- **Initially implemented:** Treat a missing active hold as `NOT_HOLDER` before checking the item's Sold state.
+- **Why changed:** A regression assertion showed that a different buyer requesting a completed purchase received HTTP 403 instead of the resource's Sold conflict.
+- **Replacement:** `confirmIssue` checks Sold first and returns the existing `ITEM_SOLD` code with HTTP 409. The test was added first and reproduced the incorrect 403 response.

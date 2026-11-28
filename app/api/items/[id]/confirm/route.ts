@@ -1,4 +1,4 @@
-import { parseEmptyInput } from "../../../../../lib/api/schemas";
+import { parsePurchaseInput } from "../../../../../lib/api/schemas";
 import { appError } from "../../../../../lib/rules/errors";
 import { confirmIssue } from "../../../../../lib/rules/item-actions";
 import { errorResponse } from "../../../_lib/responses";
@@ -22,8 +22,10 @@ export async function POST(request: Request, context: ItemRouteContext): Promise
     throw error;
   }
 
-  if (!parseEmptyInput(body).success) {
-    return errorResponse(appError("INVALID_INPUT", "The confirmation request is not valid."), 400);
+  const parsed = parsePurchaseInput(body);
+
+  if (!parsed.success) {
+    return errorResponse(appError("INVALID_INPUT", "Choose a valid purchase payment method."), 400);
   }
 
   const { id } = await context.params;
@@ -45,6 +47,15 @@ export async function POST(request: Request, context: ItemRouteContext): Promise
     return errorResponse(appError("INVALID_INPUT", "The requested item does not exist."), 404);
   }
 
+  if (item.sold && item.confirmedBuyerId === user.id) {
+    return Response.json({
+      purchase: {
+        status: "completed",
+        balanceNaira: await store.getWalletBalance(user.id)
+      }
+    });
+  }
+
   const activeHold = await store.getHold(id);
   const hold = activeHold ?? await store.getLastHold(id);
   const issue = confirmIssue(item, hold, user.id, new Date());
@@ -55,9 +66,23 @@ export async function POST(request: Request, context: ItemRouteContext): Promise
     return errorResponse(issue, status);
   }
 
-  const confirmed = await store.confirmBuyer(id, user.id);
+  if (parsed.data.paymentMethod === "online") {
+    return Response.json({ purchase: { status: "online_unavailable" } });
+  }
 
-  if (!confirmed) {
+  const result = await store.completePurchase(id, user.id);
+
+  if (result.status === "insufficient_funds") {
+    return Response.json({
+      purchase: {
+        status: result.status,
+        balanceNaira: result.balanceNaira,
+        priceNaira: result.priceNaira
+      }
+    });
+  }
+
+  if (result.status === "not_available") {
     const currentItem = await store.getItem(id);
     const currentHold = await store.getHold(id);
     const racedIssue = currentItem
@@ -70,5 +95,10 @@ export async function POST(request: Request, context: ItemRouteContext): Promise
     );
   }
 
-  return Response.json({ confirmed: true });
+  return Response.json({
+    purchase: {
+      status: result.status,
+      balanceNaira: result.balanceNaira
+    }
+  });
 }
