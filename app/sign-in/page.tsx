@@ -9,9 +9,12 @@ export default async function SignInPage() {
   const users = await getStore().listUsers();
 
   return (
-    <main className="sign-in-page">
-      <Link className="back-link" href="/">← Back to Campus Market</Link>
-      <SignInForm demoPhone={users[0].phone} demoPassword={DEMO_PASSWORD} />
-    </main>
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <main className="sign-in-page" id="main-content">
+        <Link className="back-link" href="/">← Back to Campus Market</Link>
+        <SignInForm demoPhone={users[0].phone} demoPassword={DEMO_PASSWORD} />
+      </main>
+    </>
   );
 }

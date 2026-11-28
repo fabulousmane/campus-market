@@ -14,6 +14,30 @@ body {
   min-height: 100vh;
 }
 
+.skip-link {
+  position: absolute;
+  z-index: 1;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1rem;
+  transform: translateY(-160%);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #24211f;
+  box-shadow: 0 0 0 2px #33241f;
+}
+
+.skip-link:focus {
+  transform: translateY(0);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #8a3d2c;
+  outline-offset: 3px;
+}
+
 .market-page,
 .sign-in-page {
   width: min(100% - 2rem, 72rem);
@@ -354,6 +378,7 @@ body {
 
   .market-header {
     align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .section-heading {
@@ -368,6 +393,18 @@ body {
 @media (max-width: 420px) {
   .item-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 340px) {
+  .market-page,
+  .sign-in-page,
+  .item-detail-page {
+    width: min(100% - 1.25rem, 72rem);
+  }
+
+  .item-card {
+    padding: 1rem;
   }
 }
 

@@ -85,6 +85,7 @@ export function parseItemEditInput(value: unknown): SchemaResult<ItemEditInput> 
     !Object.hasOwn(record, "title") ||
     !Object.hasOwn(record, "priceNaira") ||
     typeof record.title !== "string" ||
+    record.title.length > 60 ||
     record.title.trim().length < 1 ||
     record.title.trim().length > 60 ||
     typeof record.priceNaira !== "number" ||

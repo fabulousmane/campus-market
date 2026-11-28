@@ -24,7 +24,9 @@ export default async function Page() {
   const browseList = browseItems(storedItems, new Date(), holdMap);
 
   return (
-    <main className="market-page">
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <main className="market-page" id="main-content">
       <header className="market-header">
         <div>
           <p className="eyebrow">Second-hand, made simple</p>
@@ -53,6 +55,7 @@ export default async function Page() {
           ))}
         </ul>
       </section>
-    </main>
+      </main>
+    </>
   );
 }

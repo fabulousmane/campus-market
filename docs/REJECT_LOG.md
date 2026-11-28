@@ -67,3 +67,17 @@
 - **Originally selected:** Map `ITEM_SOLD` to the same `403` response used for permission-denied own-item holds.
 - **Why changed:** The failing API assertion showed that `ITEM_SOLD` is a resource state conflict, distinct from `CANNOT_HOLD_OWN`.
 - **Replacement:** Keep `CANNOT_HOLD_OWN` at `403` and return `ITEM_SOLD` at `409`.
+
+## Branch 5: polish, accessibility and security
+
+### 11. Announce every countdown tick to assistive technology
+
+- **Originally selected:** Keep the entire countdown in an `aria-live="polite"` region so screen readers receive its updates.
+- **Why changed:** The timer updates every second, which would repeatedly interrupt users and obscure more useful announcements.
+- **Replacement:** Expose the countdown as a semantic `timer` with a current `aria-label`, while leaving the rapidly changing region out of the live announcement queue.
+
+### 12. Rely on the browser's title `maxLength` alone
+
+- **Originally selected:** Use the edit form's `maxLength={60}` attribute as the title boundary.
+- **Why changed:** Browser-only limits can be bypassed by direct requests, and trimming before validation could accept an overlong raw value padded with whitespace.
+- **Replacement:** Enforce the 60-character raw limit in the shared server-side schema before trimming or business logic; retain the browser limit as a usability aid.

@@ -112,9 +112,15 @@ export default function HoldPanel({
     return (
       <>
         {statusBadge(currentStatus)}
-        <section aria-live="polite" className="hold-countdown">
+        <section className="hold-countdown">
           <strong>Your 15-minute hold is active</strong>
-          <span className="countdown-time">{remaining > 0 ? countdownLabel(remaining) : "0:00"}</span>
+          <span
+            aria-label={`Time remaining: ${remaining > 0 ? countdownLabel(remaining) : "0:00"}`}
+            className="countdown-time"
+            role="timer"
+          >
+            {remaining > 0 ? countdownLabel(remaining) : "0:00"}
+          </span>
           <span>
             Hold expires at {new Date(hold.expiresAt).toLocaleTimeString("en-GB", {
               timeZone: "UTC",

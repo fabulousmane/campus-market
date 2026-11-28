@@ -39,9 +39,11 @@ export default async function ItemPage({ params }: ItemPageProps) {
   });
 
   return (
-    <main className="item-detail-page">
-      <Link className="back-link" href="/">← Back to Campus Market</Link>
-      <article className="item-detail-card">
+    <>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <main className="item-detail-page" id="main-content">
+        <Link className="back-link" href="/">← Back to Campus Market</Link>
+        <article className="item-detail-card">
         <p className="eyebrow">Campus listing</p>
         <h1>{projection.title}</h1>
         <p className="detail-price">{naira.format(projection.priceNaira)}</p>
@@ -69,7 +71,8 @@ export default async function ItemPage({ params }: ItemPageProps) {
           itemId={item.id}
           sold={item.sold}
         />
-      </article>
-    </main>
+        </article>
+      </main>
+    </>
   );
 }
