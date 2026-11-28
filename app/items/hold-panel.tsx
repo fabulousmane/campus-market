@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface Hold {
@@ -43,16 +44,26 @@ export default function HoldPanel({
   status,
   viewerId
 }: HoldPanelProps) {
+  const router = useRouter();
   const [hold, setHold] = useState(initialHold);
   const [now, setNow] = useState(initialNow);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    let refreshed = false;
+    const timer = window.setInterval(() => {
+      const currentTime = Date.now();
+      setNow(currentTime);
+
+      if (hold && !refreshed && Date.parse(hold.expiresAt) <= currentTime) {
+        refreshed = true;
+        router.refresh();
+      }
+    }, 1000);
 
     return () => window.clearInterval(timer);
-  }, []);
+  }, [hold, router]);
 
   const currentStatus = status === "Sold"
     ? "Sold"

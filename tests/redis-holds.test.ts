@@ -23,7 +23,10 @@ describe.skipIf(!redisConfigured)("Redis hold contract", () => {
           "DEL",
           `${keyPrefix}:items`,
           `${keyPrefix}:users`,
-          ...Array.from(itemIds, (itemId) => `${keyPrefix}:hold:${itemId}`)
+          ...Array.from(itemIds, (itemId) => [
+            `${keyPrefix}:hold:${itemId}`,
+            `${keyPrefix}:last-hold:${itemId}`
+          ]).flat()
         ])
       });
 

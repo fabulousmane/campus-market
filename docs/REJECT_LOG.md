@@ -53,3 +53,17 @@
 - **Originally selected:** Initialize the countdown with `Date.now()` in the client component and render the expiry using the server's local time format.
 - **Why changed:** Browser verification found a React hydration mismatch because the first client countdown differed from the server render, with an additional locale/time-zone formatting risk.
 - **Replacement:** Pass one server-captured timestamp into the client component and render the expiry in an explicit UTC format; the client clock only advances the countdown after hydration.
+
+## Branch 4: confirm, Sold, edit and remove
+
+### 9. Treat every missing active hold as expired
+
+- **Originally selected:** Map a missing active hold to `HOLD_EXPIRED` during confirmation.
+- **Why changed:** A missing hold also means the item may never have been held, in which case a caller is not the holder and must receive `NOT_HOLDER`. The expired holder still needs to receive `HOLD_EXPIRED` immediately after expiry.
+- **Replacement:** Keep the most recent holder and server expiry in a private, short-lived store record that expires 15 minutes after the hold itself. Confirmation rules distinguish an expired former holder from someone who never held or is not the current holder; this metadata is never included in item projections.
+
+### 10. Return `403` for a hold attempt on a Sold item
+
+- **Originally selected:** Map `ITEM_SOLD` to the same `403` response used for permission-denied own-item holds.
+- **Why changed:** The failing API assertion showed that `ITEM_SOLD` is a resource state conflict, distinct from `CANNOT_HOLD_OWN`.
+- **Replacement:** Keep `CANNOT_HOLD_OWN` at `403` and return `ITEM_SOLD` at `409`.

@@ -283,6 +283,69 @@ body {
   color: #9c2525;
 }
 
+.item-actions {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.edit-item-form {
+  display: grid;
+  gap: 0.55rem;
+  padding: 1rem;
+  border: 1px solid #ded9d1;
+  border-radius: 0.7rem;
+}
+
+.edit-item-form label {
+  font-weight: 700;
+}
+
+.edit-item-form input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #bdb5ab;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #24211f;
+  font: inherit;
+}
+
+.secondary-button {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1rem;
+  border: 1px solid #7d7168;
+  border-radius: 0.6rem;
+  background: #fff;
+  color: #33241f;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.secondary-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.confirmation-notice {
+  padding: 0.85rem 1rem;
+  border-radius: 0.6rem;
+  background: #e8eee8;
+  color: #28523c;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.action-message {
+  margin: 0;
+  color: #28523c;
+}
+
 @media (max-width: 700px) {
   .market-page,
   .sign-in-page {

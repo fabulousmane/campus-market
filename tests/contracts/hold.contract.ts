@@ -40,6 +40,7 @@ export function defineHoldContract(createStore: () => HoldStore) {
     ))).toBe(true);
 
     const winner = attempts.find((hold) => hold !== null)!;
+    expect(await store.getLastHold(item.id)).toEqual(winner);
     expect(await store.getItem(item.id)).not.toHaveProperty("status");
     expect(new Date(winner.expiresAt).getTime() - Date.now()).toBeGreaterThan(899_000);
     expect(new Date(winner.expiresAt).getTime() - Date.now()).toBeLessThanOrEqual(900_000);

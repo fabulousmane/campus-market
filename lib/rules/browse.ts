@@ -14,6 +14,7 @@ export interface BrowseItem {
   sellerName: string;
   status: ItemStatus;
   sellerContact?: string;
+  buyerConfirmed?: boolean;
 }
 
 export function itemStatus(sold: boolean, holdExpiresAt: Date | string | null, now: Date): ItemStatus {
@@ -47,6 +48,10 @@ export function projectItem(
 
   if (viewer.viewerId === item.sellerId || (hasLiveHold && viewer.viewerId === item.holderId)) {
     result.sellerContact = item.sellerContact;
+  }
+
+  if (viewer.viewerId === item.sellerId && item.confirmedBuyerId) {
+    result.buyerConfirmed = true;
   }
 
   return result;

@@ -10,6 +10,73 @@ interface RedisReply<T> {
   error?: string;
 }
 
+const MARK_ITEM_SOLD_SCRIPT = `
+local stored = redis.call('GET', KEYS[1])
+if not stored then return nil end
+local items = cjson.decode(stored)
+for _, item in ipairs(items) do
+  if item.id == ARGV[1] then
+    item.sold = true
+    redis.call('SET', KEYS[1], cjson.encode(items))
+    return cjson.encode(item)
+  end
+end
+return nil
+`;
+
+const UPDATE_ITEM_SCRIPT = `
+local stored = redis.call('GET', KEYS[1])
+if not stored then return nil end
+local items = cjson.decode(stored)
+for _, item in ipairs(items) do
+  if item.id == ARGV[1] then
+    if item.sold then return nil end
+    item.title = ARGV[2]
+    item.priceNaira = tonumber(ARGV[3])
+    redis.call('SET', KEYS[1], cjson.encode(items))
+    return cjson.encode(item)
+  end
+end
+return nil
+`;
+
+const REMOVE_ITEM_SCRIPT = `
+local stored = redis.call('GET', KEYS[1])
+if not stored then return nil end
+local items = cjson.decode(stored)
+for index, item in ipairs(items) do
+  if item.id == ARGV[1] then
+    if item.sold then return 'SOLD' end
+    table.remove(items, index)
+    redis.call('SET', KEYS[1], cjson.encode(items))
+    redis.call('DEL', KEYS[2])
+    redis.call('DEL', KEYS[3])
+    return 'REMOVED'
+  end
+end
+return nil
+`;
+
+const CONFIRM_BUYER_SCRIPT = `
+local stored = redis.call('GET', KEYS[1])
+local holdValue = redis.call('GET', KEYS[2])
+if not stored or not holdValue then return nil end
+local hold = cjson.decode(holdValue)
+local now = redis.call('TIME')
+local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+if hold.holderId ~= ARGV[2] or tonumber(hold.expiresAt) <= nowMs then return nil end
+local items = cjson.decode(stored)
+for _, item in ipairs(items) do
+  if item.id == ARGV[1] then
+    if item.sold then return nil end
+    item.confirmedBuyerId = ARGV[2]
+    redis.call('SET', KEYS[1], cjson.encode(items))
+    return cjson.encode(item)
+  end
+end
+return nil
+`;
+
 export class RedisStore implements Store {
   private readonly url: string;
   private readonly token: string;
@@ -63,17 +130,33 @@ export class RedisStore implements Store {
     };
   }
 
-  async acquireHold(itemId: string, holderId: string): Promise<ItemHold | null> {
-    if (!(await this.getItem(itemId))) {
+  async getLastHold(itemId: string): Promise<ItemHold | null> {
+    const value = await this.command<string | null>([
+      "GET",
+      `${this.keyPrefix}:last-hold:${itemId}`
+    ]);
+
+    if (value === null) {
       return null;
     }
 
-    const key = `${this.keyPrefix}:hold:${itemId}`;
+    const record = JSON.parse(value) as { holderId: string; expiresAt: number };
+
+    return {
+      holderId: record.holderId,
+      expiresAt: new Date(record.expiresAt).toISOString()
+    };
+  }
+
+  async acquireHold(itemId: string, holderId: string): Promise<ItemHold | null> {
     const result = await this.command<[string, number] | null>([
       "EVAL",
-      "local now = redis.call('TIME'); local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000); local existing = redis.call('GET', KEYS[1]); if existing then local record = cjson.decode(existing); if tonumber(record.expiresAt) > nowMs then if record.holderId == ARGV[1] then return {existing, redis.call('PTTL', KEYS[1])} end; return nil end; redis.call('DEL', KEYS[1]) end; local expiresAt = nowMs + 900000; local value = cjson.encode({holderId = ARGV[1], expiresAt = expiresAt}); local acquired = redis.call('SET', KEYS[1], value, 'NX', 'EX', 900); if not acquired then return nil end; return {value, redis.call('PTTL', KEYS[1])}",
-      "1",
-      key,
+      "local stored = redis.call('GET', KEYS[1]); if not stored then return nil end; local items = cjson.decode(stored); local found = false; for _, item in ipairs(items) do if item.id == ARGV[1] then found = true; if item.sold then return nil end; break end end; if not found then return nil end; local now = redis.call('TIME'); local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000); local existing = redis.call('GET', KEYS[2]); if existing then local record = cjson.decode(existing); if tonumber(record.expiresAt) > nowMs then if record.holderId == ARGV[2] then return {existing, redis.call('PTTL', KEYS[2])} end; return nil end; redis.call('DEL', KEYS[2]) end; local expiresAt = nowMs + 900000; local value = cjson.encode({holderId = ARGV[2], expiresAt = expiresAt}); local acquired = redis.call('SET', KEYS[2], value, 'NX', 'EX', 900); if not acquired then return nil end; redis.call('SET', KEYS[3], value, 'EX', 1800); return {value, redis.call('PTTL', KEYS[2])}",
+      "3",
+      `${this.keyPrefix}:items`,
+      `${this.keyPrefix}:hold:${itemId}`,
+      `${this.keyPrefix}:last-hold:${itemId}`,
+      itemId,
       holderId
     ]);
 
@@ -87,6 +170,45 @@ export class RedisStore implements Store {
       holderId: record.holderId,
       expiresAt: new Date(record.expiresAt).toISOString()
     };
+  }
+
+  async markItemSold(itemId: string): Promise<Item | null> {
+    return this.mutateItem(MARK_ITEM_SOLD_SCRIPT, itemId);
+  }
+
+  async confirmBuyer(itemId: string, buyerId: string): Promise<Item | null> {
+    const result = await this.command<string | null>([
+      "EVAL",
+      CONFIRM_BUYER_SCRIPT,
+      "2",
+      `${this.keyPrefix}:items`,
+      `${this.keyPrefix}:hold:${itemId}`,
+      itemId,
+      buyerId
+    ]);
+
+    return result ? JSON.parse(result) as Item : null;
+  }
+
+  async updateItem(
+    itemId: string,
+    changes: Pick<Item, "title" | "priceNaira">
+  ): Promise<Item | null> {
+    return this.mutateItem(UPDATE_ITEM_SCRIPT, itemId, changes.title, String(changes.priceNaira));
+  }
+
+  async removeItem(itemId: string): Promise<boolean> {
+    const result = await this.command<string | null>([
+      "EVAL",
+      REMOVE_ITEM_SCRIPT,
+      "3",
+      `${this.keyPrefix}:items`,
+      `${this.keyPrefix}:hold:${itemId}`,
+      `${this.keyPrefix}:last-hold:${itemId}`,
+      itemId
+    ]);
+
+    return result === "REMOVED";
   }
 
   async findUserByPhone(phone: string): Promise<DemoUser | null> {
@@ -136,6 +258,23 @@ export class RedisStore implements Store {
     }
 
     return JSON.parse(initialized) as T[];
+  }
+
+  private async mutateItem(
+    script: string,
+    itemId: string,
+    ...arguments_: string[]
+  ): Promise<Item | null> {
+    const result = await this.command<string | null>([
+      "EVAL",
+      script,
+      "1",
+      `${this.keyPrefix}:items`,
+      itemId,
+      ...arguments_
+    ]);
+
+    return result ? JSON.parse(result) as Item : null;
   }
 
   private async command<T>(command: string[]): Promise<T> {

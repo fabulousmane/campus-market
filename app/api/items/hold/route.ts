@@ -41,14 +41,20 @@ export async function POST(request: Request): Promise<Response> {
   const issue = holdIssue(item, user.id, await store.getHold(item.id), now);
 
   if (issue) {
-    return errorResponse(issue, issue.code === "ALREADY_HELD" ? 409 : 403);
+    const status = issue.code === "ALREADY_HELD" || issue.code === "ITEM_SOLD" ? 409 : 403;
+
+    return errorResponse(issue, status);
   }
 
   const hold = await store.acquireHold(item.id, user.id);
   const result = holdAcquisitionResult(item, user.id, hold, new Date());
 
   if (!result.ok) {
-    return errorResponse(result.error, result.error.code === "ALREADY_HELD" ? 409 : 403);
+    const status = result.error.code === "ALREADY_HELD" || result.error.code === "ITEM_SOLD"
+      ? 409
+      : 403;
+
+    return errorResponse(result.error, status);
   }
 
   return Response.json({ hold: result.hold });

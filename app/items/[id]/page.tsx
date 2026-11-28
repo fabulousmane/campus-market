@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { projectItem } from "../../../lib/rules/browse";
 import { getAuthenticatedUser } from "../../api/_lib/session";
 import { getStore } from "../../api/_lib/store";
+import ItemActions from "../item-actions";
 import HoldPanel from "../hold-panel";
 
 interface ItemPageProps {
@@ -54,6 +55,19 @@ export default async function ItemPage({ params }: ItemPageProps) {
           itemId={item.id}
           status={projection.status}
           viewerId={viewer?.id ?? null}
+        />
+        <ItemActions
+          buyerConfirmed={projection.buyerConfirmed ?? false}
+          initialPrice={item.priceNaira}
+          initialTitle={item.title}
+          isHolder={Boolean(
+            hold &&
+            Date.parse(hold.expiresAt) > now.getTime() &&
+            viewer?.id === hold.holderId
+          )}
+          isSeller={viewer?.id === item.sellerId}
+          itemId={item.id}
+          sold={item.sold}
         />
       </article>
     </main>

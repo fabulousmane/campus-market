@@ -44,19 +44,19 @@ export function holdAcquisitionResult(
   hold: ItemHold | null,
   now = new Date()
 ): HoldResult {
-  if (!hold) {
-    return {
-      ok: false,
-      error: appError("ALREADY_HELD", "Another buyer currently holds this item.")
-    };
-  }
-
   if (item.sold) {
     return { ok: false, error: appError("ITEM_SOLD", "This item has already been sold.") };
   }
 
   if (item.sellerId === buyerId) {
     return { ok: false, error: appError("CANNOT_HOLD_OWN", "You cannot hold your own item.") };
+  }
+
+  if (!hold) {
+    return {
+      ok: false,
+      error: appError("ALREADY_HELD", "Another buyer currently holds this item.")
+    };
   }
 
   if (hold.holderId !== buyerId && isLiveHold(hold, now)) {

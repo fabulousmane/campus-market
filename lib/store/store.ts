@@ -6,6 +6,7 @@ export interface Item {
   sellerName: string;
   sellerContact: string;
   sold: boolean;
+  confirmedBuyerId?: string;
 }
 
 export interface DemoUser {
@@ -24,7 +25,15 @@ export interface Store {
   listUsers(): Promise<readonly DemoUser[]>;
   getItem(itemId: string): Promise<Item | null>;
   getHold(itemId: string): Promise<ItemHold | null>;
+  getLastHold(itemId: string): Promise<ItemHold | null>;
   acquireHold(itemId: string, holderId: string): Promise<ItemHold | null>;
+  markItemSold(itemId: string): Promise<Item | null>;
+  confirmBuyer(itemId: string, buyerId: string): Promise<Item | null>;
+  updateItem(
+    itemId: string,
+    changes: Pick<Item, "title" | "priceNaira">
+  ): Promise<Item | null>;
+  removeItem(itemId: string): Promise<boolean>;
   findUserByPhone(phone: string): Promise<DemoUser | null>;
   createSession(sessionId: string, userId: string, ttlSeconds: number): Promise<void>;
   getUserForSession(sessionId: string): Promise<DemoUser | null>;

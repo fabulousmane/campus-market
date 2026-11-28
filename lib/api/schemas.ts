@@ -7,6 +7,11 @@ export interface HoldInput {
   itemId: string;
 }
 
+export interface ItemEditInput {
+  title: string;
+  priceNaira: number;
+}
+
 export type SchemaResult<T> =
   | { success: true; data: T }
   | { success: false };
@@ -53,4 +58,45 @@ export function parseHoldInput(value: unknown): SchemaResult<HoldInput> {
   }
 
   return { success: true, data: { itemId: record.itemId } };
+}
+
+export function parseEmptyInput(value: unknown): SchemaResult<Record<string, never>> {
+  if (
+    typeof value !== "object" ||
+    value === null ||
+    Array.isArray(value) ||
+    Object.keys(value).length !== 0
+  ) {
+    return { success: false };
+  }
+
+  return { success: true, data: {} };
+}
+
+export function parseItemEditInput(value: unknown): SchemaResult<ItemEditInput> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    return { success: false };
+  }
+
+  const record = value as Record<string, unknown>;
+
+  if (
+    Object.keys(record).length !== 2 ||
+    !Object.hasOwn(record, "title") ||
+    !Object.hasOwn(record, "priceNaira") ||
+    typeof record.title !== "string" ||
+    record.title.trim().length < 1 ||
+    record.title.trim().length > 60 ||
+    typeof record.priceNaira !== "number" ||
+    !Number.isInteger(record.priceNaira) ||
+    record.priceNaira < 1 ||
+    record.priceNaira > 10_000_000
+  ) {
+    return { success: false };
+  }
+
+  return {
+    success: true,
+    data: { title: record.title.trim(), priceNaira: record.priceNaira }
+  };
 }
