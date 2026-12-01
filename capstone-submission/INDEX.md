@@ -29,10 +29,10 @@ git remote add origin https://github.com/<OWNER>/<REPO>.git
 
 ## Open a GitHub pull request
 
-Using GitHub CLI after pushing, create a PR targeting `main`:
+The pull request was opened from `feature/marketplace-signature-refresh` into `main` and merged as PR #1. To view it:
 
 ```powershell
-gh pr create --base slice/05-polish-accessibility-and-security --head feature/hold-cancellation-marketplace-refresh --title "Campus Market purchase and hold improvements" --body-file docs/PR_SUMMARY.md
+gh pr view 1 --json url,state,headRefName,baseRefName
 ```
 
 ## Verify the remote branch, commit, and PR
@@ -40,7 +40,7 @@ gh pr create --base slice/05-polish-accessibility-and-security --head feature/ho
 Replace `<OWNER>` and `<REPO>` with the actual GitHub repository values, then compare the fetched remote hash to the intended local commit:
 
 ```powershell
-git ls-remote origin refs/heads/feature/hold-cancellation-marketplace-refresh
+git ls-remote origin refs/heads/feature/marketplace-signature-refresh
 git rev-parse --verify HEAD
 ```
 
@@ -64,3 +64,8 @@ gh pr view --json url,headRefName,baseRefName,state
 ```
 
 No live GitHub URL is available until the branch is pushed and the PR is opened.
+
+## Live address and demo video
+
+- Live address: https://campus-market-coral-mu.vercel.app
+- Demo video: https://drive.google.com/file/d/1gTsf-zpaucVsqK3G91nCKpuxSt46fVu9/view?usp=sharing

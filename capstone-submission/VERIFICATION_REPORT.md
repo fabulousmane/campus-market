@@ -171,3 +171,14 @@ A separate sold-state regression test then failed before correction: a non-buyer
 - Live Redis contract execution with credentials.
 - A deployed Vercel URL or its response headers.
 - A physical phone browser or on-device assistive technology.
+
+## Addendum: deployed verification (1 December 2026)
+
+The sections above record the earlier local run (84 tests). These results were taken after the pull request was merged and the app was deployed.
+
+- Pull request #1 (`feature/marketplace-signature-refresh` into `main`) merged as commit `6c0abd03b6b9898457ced531519b3d04728fec52`.
+- `npx vitest run` re-run on the PR branch: 92 passed, 25 skipped (117 total) across 25 files.
+- Live address: https://campus-market-coral-mu.vercel.app, deployed on Vercel with Upstash Redis.
+- Deployed `/api/health` returned `{"status":"ok"}`. Deployed `/api/items` returned all 12 items; production refuses the in-memory store, so this read came from Redis.
+- Live race test: 50 simultaneous holds on `item-12` from 7 demo buyers produced 1 distinct winner, 8 responses of 200 (the winner's repeat presses), 42 responses of 409 `ALREADY_HELD`, and 0 other results. The winner then released the hold (200).
+- Still not checked: Redis contract tests with live credentials (still skipped); a physical phone browser; response headers on the deployed site.

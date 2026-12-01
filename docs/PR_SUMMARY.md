@@ -24,7 +24,7 @@ The follow-up cancellation tests were run before implementation and initially fa
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit` | Passed. |
-| `npx vitest run` | Passed: **84 passed, 25 skipped** across 25 files. Redis-backed tests were skipped because no live Redis credentials were configured. |
+| `npx vitest run` | Passed: **92 passed, 25 skipped (117 total)** across 25 files, re-run on 1 December 2026. Redis-backed tests were skipped because no live Redis credentials were configured. |
 | `npm run build` | Passed; Next.js compiled, type-checked, and generated the app routes. |
 | `git diff --check` | Passed with no whitespace errors. |
 | Local browser at 320px | Passed: browse page width 305px and item detail width 320px for a 320px viewport, with no horizontal overflow. |
@@ -37,8 +37,8 @@ The follow-up cancellation tests were run before implementation and initially fa
 
 ## Not checked
 
-- Live Redis behavior with deployment credentials; Redis contract tests are present but skipped when credentials are absent.
-- Live Vercel deployment or its response headers.
+- Redis contract tests with live credentials: they are present but still skipped. Live Redis behavior was checked on the deployed link by a 50-simultaneous-hold test, which produced exactly one winner.
+- Vercel response headers on the deployed site. The deployment itself is live at https://campus-market-coral-mu.vercel.app.
 - Physical phone browser, touch, or assistive-technology behavior.
 - Keyboard navigation and visible focus are covered by tests and a local first-Tab focus check; on-device assistive technology was not checked.
 - Production marketplace use: all accounts, names, phone values, and listings are invented demo data.
