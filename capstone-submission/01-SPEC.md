@@ -11,12 +11,12 @@
 
 - 12 invented items and 8 invented demo users (fake names, fake contact numbers).
 - Demo sign-in: a fake phone number plus one shared demo password, shown on the sign-in screen. The server checks the session on every call.
-- Hold, countdown, confirm purchase, seller marks Sold, seller edits or removes their own item.
+- Hold, countdown, buyer cancels their own active hold, demo-wallet purchase, seller marks Sold, seller edits or removes their own item.
 - Contact details shown only to the current holder and the seller.
 
 ## Out of scope
 
-Payments, chat, photo upload, real accounts or passwords, search, notifications, delivery, seller ratings (stretch S2), reports.
+Real payment processing or wallet top-ups, chat, photo upload, real accounts or passwords, search, notifications, delivery, seller ratings (stretch S2), reports.
 
 ## States
 
@@ -36,6 +36,8 @@ An item is **Listed**, **Held** or **Sold**. The status is worked out on every r
 10. **Contact privacy:** Given an item, when a reader is neither the current holder nor the seller, then the reply contains no contact field at all.
 11. **Own items only:** Given an item, when its seller edits or removes it, then the change is saved; when another user tries, then NOT_SELLER and the item is unchanged. A Sold item cannot be edited or removed.
 12. **Bad input:** Given a title that is empty or over 60 characters, or a price that is not a whole naira from 1 to 10,000,000, then INVALID_INPUT and nothing is saved.
+13. **Cancel hold:** Given a live hold, when its authenticated holder cancels it, then the store atomically releases that holder's hold, the item reads as Listed again, and another buyer can hold it. A different buyer receives NOT_HOLDER without changing the active hold. A missing or expired hold returns HOLD_EXPIRED.
+14. **Demo purchase:** Given a live hold, when its holder confirms and chooses the demo account, then the store atomically debits the item price from their ₦10,000 demo balance, marks the item Sold, records the buyer, and releases the hold. A balance below the price reports insufficient funds and changes nothing. Choosing online payment says it is unavailable and changes nothing. A repeated successful request never charges twice; a Sold listing displays “Out of stock.” No real money is moved.
 
 Every error has one shape: an object with a `code` and a plain-language `message`, never a stack trace.
 
@@ -45,10 +47,11 @@ Every error has one shape: an object with a `code` and a plain-language `message
 - The countdown on screen counts down to the expiry time the server sent.
 - Demo credentials are fake and visible on the screen; this is a presentation gate, not security. No real number or password may ever be used.
 - All data is invented. Nothing personal is stored.
+- Each demo account starts with a fictional ₦10,000 wallet balance. Wallet debits are simulation-only; no payment provider or top-up is implemented.
 
 ## Edge cases and one likely-missed edge case
 
-Edge cases: a hold at the exact expiry moment; two buyers on the last second of a hold; a seller marking Sold while a hold is live; the holder confirming just after expiry; a double-tap on Hold.
+Edge cases: a hold at the exact expiry moment; two buyers on the last second of a hold; a seller marking Sold while a hold is live; the holder confirming just after expiry; a double-tap on Hold; a cancellation racing with expiry or another buyer's acquisition.
 
 **Likely missed:** checking "is it held?" and then writing the hold as two steps lets both buyers win. The hold must be a single atomic set-if-absent command with an expiry.
 

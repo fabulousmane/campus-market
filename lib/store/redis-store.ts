@@ -1,5 +1,7 @@
 import { seedItems, seedUsers } from "./seed";
-import type { DemoUser, Item, ItemHold, Store } from "./store";
+import type { DemoUser, Item, ItemHold, PurchaseResult, Store } from "./store";
+
+const INITIAL_WALLET_BALANCE = 10_000;
 
 interface RedisStoreOptions {
   keyPrefix?: string;
@@ -75,6 +77,65 @@ for _, item in ipairs(items) do
   end
 end
 return nil
+`;
+
+const COMPLETE_PURCHASE_SCRIPT = `
+local stored = redis.call('GET', KEYS[1])
+if not stored then return cjson.encode({status = 'not_available'}) end
+local items = cjson.decode(stored)
+local item = nil
+for _, candidate in ipairs(items) do
+  if candidate.id == ARGV[1] then item = candidate; break end
+end
+if not item then return cjson.encode({status = 'not_available'}) end
+local walletValue = redis.call('GET', KEYS[3])
+local balance = tonumber(walletValue) or 10000
+if item.sold then
+  if item.confirmedBuyerId == ARGV[2] then
+    return cjson.encode({status = 'completed', item = item, balanceNaira = balance})
+  end
+  return cjson.encode({status = 'not_available'})
+end
+local holdValue = redis.call('GET', KEYS[2])
+if not holdValue then return cjson.encode({status = 'not_available'}) end
+local hold = cjson.decode(holdValue)
+local now = redis.call('TIME')
+local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+if hold.holderId ~= ARGV[2] or tonumber(hold.expiresAt) <= nowMs then
+  return cjson.encode({status = 'not_available'})
+end
+if balance < item.priceNaira then
+  return cjson.encode({
+    status = 'insufficient_funds',
+    balanceNaira = balance,
+    priceNaira = item.priceNaira
+  })
+end
+balance = balance - item.priceNaira
+item.sold = true
+item.confirmedBuyerId = ARGV[2]
+redis.call('SET', KEYS[3], tostring(balance))
+redis.call('SET', KEYS[1], cjson.encode(items))
+redis.call('DEL', KEYS[2])
+redis.call('DEL', KEYS[4])
+return cjson.encode({status = 'completed', item = item, balanceNaira = balance})
+`;
+
+const RELEASE_HOLD_SCRIPT = `
+local value = redis.call('GET', KEYS[1])
+if not value then return 0 end
+local hold = cjson.decode(value)
+local now = redis.call('TIME')
+local nowMs = tonumber(now[1]) * 1000 + math.floor(tonumber(now[2]) / 1000)
+if tonumber(hold.expiresAt) <= nowMs then return 0 end
+if hold.holderId ~= ARGV[1] then return 0 end
+redis.call('DEL', KEYS[1])
+local lastHoldValue = redis.call('GET', KEYS[2])
+if lastHoldValue then
+  local lastHold = cjson.decode(lastHoldValue)
+  if lastHold.holderId == ARGV[1] then redis.call('DEL', KEYS[2]) end
+end
+return 1
 `;
 
 export class RedisStore implements Store {
@@ -172,6 +233,19 @@ export class RedisStore implements Store {
     };
   }
 
+  async releaseHold(itemId: string, holderId: string): Promise<boolean> {
+    const result = await this.command<number>([
+      "EVAL",
+      RELEASE_HOLD_SCRIPT,
+      "2",
+      `${this.keyPrefix}:hold:${itemId}`,
+      `${this.keyPrefix}:last-hold:${itemId}`,
+      holderId
+    ]);
+
+    return result === 1;
+  }
+
   async markItemSold(itemId: string): Promise<Item | null> {
     return this.mutateItem(MARK_ITEM_SOLD_SCRIPT, itemId);
   }
@@ -188,6 +262,40 @@ export class RedisStore implements Store {
     ]);
 
     return result ? JSON.parse(result) as Item : null;
+  }
+
+  async getWalletBalance(userId: string): Promise<number> {
+    const key = `${this.keyPrefix}:wallet:${userId}`;
+    const current = await this.command<string | null>(["GET", key]);
+
+    if (current !== null) {
+      return Number(current);
+    }
+
+    await this.command(["SET", key, String(INITIAL_WALLET_BALANCE), "NX"]);
+    const initialized = await this.command<string | null>(["GET", key]);
+
+    if (initialized === null) {
+      throw new Error("Redis wallet initialization failed.");
+    }
+
+    return Number(initialized);
+  }
+
+  async completePurchase(itemId: string, buyerId: string): Promise<PurchaseResult> {
+    const result = await this.command<string>([
+      "EVAL",
+      COMPLETE_PURCHASE_SCRIPT,
+      "4",
+      `${this.keyPrefix}:items`,
+      `${this.keyPrefix}:hold:${itemId}`,
+      `${this.keyPrefix}:wallet:${buyerId}`,
+      `${this.keyPrefix}:last-hold:${itemId}`,
+      itemId,
+      buyerId
+    ]);
+
+    return JSON.parse(result) as PurchaseResult;
   }
 
   async updateItem(

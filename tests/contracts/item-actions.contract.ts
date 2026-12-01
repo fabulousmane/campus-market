@@ -62,6 +62,62 @@ export function defineItemActionsContract(createStore: () => ItemActionStore) {
     });
   });
 
+  it("starts each demo wallet at ₦10,000 and debits exactly once for a successful purchase", async () => {
+    const store = createStore();
+    const buyerId = "wallet-buyer";
+    const item = (await store.getItem("item-2"))!;
+
+    expect(await store.getWalletBalance(buyerId)).toBe(10_000);
+    expect(await store.acquireHold(item.id, buyerId)).not.toBeNull();
+    const first = await store.completePurchase(item.id, buyerId);
+
+    expect(first).toMatchObject({
+      status: "completed",
+      balanceNaira: 4_000,
+      item: { sold: true, confirmedBuyerId: buyerId }
+    });
+    expect(await store.getWalletBalance(buyerId)).toBe(4_000);
+    expect(await store.getHold(item.id)).toBeNull();
+    expect(await store.completePurchase(item.id, buyerId)).toMatchObject({
+      status: "completed",
+      balanceNaira: 4_000
+    });
+    expect(await store.getWalletBalance(buyerId)).toBe(4_000);
+  });
+
+  it("leaves an unaffordable item and active hold unchanged", async () => {
+    const store = createStore();
+    const buyerId = "wallet-buyer";
+    const item = (await store.getItem("item-4"))!;
+    const hold = await store.acquireHold(item.id, buyerId);
+
+    expect(hold).not.toBeNull();
+    expect(await store.completePurchase(item.id, buyerId)).toEqual({
+      status: "insufficient_funds",
+      balanceNaira: 10_000,
+      priceNaira: 12_000
+    });
+    expect(await store.getWalletBalance(buyerId)).toBe(10_000);
+    expect(await store.getItem(item.id)).toMatchObject({ sold: false });
+    expect(await store.getHold(item.id)).toEqual(hold);
+  });
+
+  it("atomically prevents two simultaneous purchases from overdrawing one demo wallet", async () => {
+    const store = createStore();
+    const buyerId = "wallet-race-buyer";
+
+    expect(await store.acquireHold("item-1", buyerId)).not.toBeNull();
+    expect(await store.acquireHold("item-2", buyerId)).not.toBeNull();
+    const results = await Promise.all([
+      store.completePurchase("item-1", buyerId),
+      store.completePurchase("item-2", buyerId)
+    ]);
+
+    expect(results.filter((result) => result.status === "completed")).toHaveLength(1);
+    expect(results.filter((result) => result.status === "insufficient_funds")).toHaveLength(1);
+    expect(await store.getWalletBalance(buyerId)).toBe(5_500);
+  });
+
   it("projects contact only for the seller or live holder", async () => {
     const store = createStore();
     const item = (await store.getItem("item-5"))!;

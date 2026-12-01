@@ -13,12 +13,15 @@ interface HoldPanelProps {
   initialNow: number;
   initialHold: Hold | null;
   itemId: string;
+  isSeller: boolean;
+  sellerContact?: string;
   status: "Listed" | "Held" | "Sold";
   viewerId: string | null;
 }
 
 interface HoldResponse {
   hold?: Hold;
+  released?: boolean;
   error?: {
     code: string;
     message: string;
@@ -26,7 +29,13 @@ interface HoldResponse {
 }
 
 function statusBadge(status: "Listed" | "Held" | "Sold") {
-  return <span className={`item-status status-${status.toLowerCase()}`}>{status}</span>;
+  const label = status === "Listed"
+    ? "In Stock · Available"
+    : status === "Held"
+      ? "Reserved · On Hold"
+    : "Out of stock";
+
+  return <span className={`item-status status-${status.toLowerCase()}`}>{label}</span>;
 }
 
 function countdownLabel(milliseconds: number): string {
@@ -41,6 +50,8 @@ export default function HoldPanel({
   initialNow,
   initialHold,
   itemId,
+  isSeller,
+  sellerContact,
   status,
   viewerId
 }: HoldPanelProps) {
@@ -90,6 +101,7 @@ export default function HoldPanel({
 
       setHold(body.hold);
       setNow(Date.now());
+      router.refresh();
     } catch {
       setError("Unable to reach the marketplace right now. Please try again.");
     } finally {
@@ -97,26 +109,68 @@ export default function HoldPanel({
     }
   }
 
-  if (status === "Sold") {
+  async function cancelHold() {
+    setError("");
+    setSubmitting(true);
+
+    try {
+      const response = await fetch("/api/items/hold", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId })
+      });
+      const body = await response.json() as HoldResponse;
+
+      if (!response.ok || !body.released) {
+        setError(body.error?.message ?? "The hold could not be cancelled. Please try again.");
+        return;
+      }
+
+      setHold(null);
+      setNow(Date.now());
+      router.refresh();
+    } catch {
+      setError("Unable to reach the marketplace right now. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const visibleContact = sellerContact && (
+    isSeller || (
+      hold &&
+      Date.parse(hold.expiresAt) > now &&
+      viewerId === hold.holderId
+    )
+  );
+  const contactCard = visibleContact ? (
+    <section aria-label="Seller contact" className="contact-card">
+      <strong>Contact the seller</strong>
+      <a href={`tel:${sellerContact}`}>{sellerContact}</a>
+    </section>
+  ) : null;
+
+  if (currentStatus === "Sold") {
     return (
-      <>
+      <div className="buy-box-content">
         {statusBadge(currentStatus)}
-        <p className="hold-message">This item has been sold.</p>
-      </>
+        <p className="hold-message">Out of stock. This item has already been purchased.</p>
+        {contactCard}
+      </div>
     );
   }
 
-  if (hold && viewerId === hold.holderId) {
+  if (hold && Date.parse(hold.expiresAt) > now && viewerId === hold.holderId) {
     const remaining = Date.parse(hold.expiresAt) - now;
 
     return (
-      <>
+      <div className="buy-box-content">
         {statusBadge(currentStatus)}
         <section className="hold-countdown">
           <strong>Your 15-minute hold is active</strong>
           <span
             aria-label={`Time remaining: ${remaining > 0 ? countdownLabel(remaining) : "0:00"}`}
-            className="countdown-time"
+            className="countdown-time mono-text"
             role="timer"
           >
             {remaining > 0 ? countdownLabel(remaining) : "0:00"}
@@ -130,41 +184,53 @@ export default function HoldPanel({
               hour12: false
             })} UTC
           </span>
+          <button
+            className="secondary-button cancel-hold-button"
+            disabled={submitting}
+            onClick={cancelHold}
+            type="button"
+          >
+            {submitting ? "Cancelling…" : "Cancel Hold"}
+          </button>
         </section>
-      </>
+        {contactCard}
+      </div>
     );
   }
 
-  if (status === "Held") {
+  if (currentStatus === "Held") {
     return (
-      <>
+      <div className="buy-box-content">
         {statusBadge(currentStatus)}
         <p className="hold-message">This item is currently held by another buyer.</p>
-      </>
+        {contactCard}
+      </div>
     );
   }
 
   if (!viewerId) {
     return (
-      <>
+      <div className="buy-box-content">
         {statusBadge(currentStatus)}
         <p className="hold-message">
           <Link href="/sign-in">Sign in</Link> to place a 15-minute hold.
         </p>
-      </>
+        {contactCard}
+      </div>
     );
   }
 
   return (
-    <>
+    <div className="buy-box-content">
       {statusBadge(currentStatus)}
       <section className="hold-action">
         {error && <p className="form-error" role="alert">{error}</p>}
         <button className="primary-button" disabled={submitting} onClick={requestHold} type="button">
-          {submitting ? "Placing hold…" : "Hold for 15 minutes"}
+          {submitting ? "Placing hold…" : "Hold for 15 Mins"}
         </button>
         <p className="hold-note">The hold expires automatically. The server controls the expiry time.</p>
       </section>
-    </>
+      {contactCard}
+    </div>
   );
 }

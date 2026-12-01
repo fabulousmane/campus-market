@@ -17,8 +17,8 @@ This folder contains the complete review bundle. The verification report records
 From the repository root, after configuring an `origin` remote:
 
 ```powershell
-git switch slice/05-polish-accessibility-and-security
-git push -u origin slice/05-polish-accessibility-and-security
+git switch feature/hold-cancellation-marketplace-refresh
+git push -u origin feature/hold-cancellation-marketplace-refresh
 ```
 
 If no `origin` remote exists, configure the correct repository first; do not guess its URL:
@@ -32,7 +32,7 @@ git remote add origin https://github.com/<OWNER>/<REPO>.git
 Using GitHub CLI after pushing, create a PR targeting `main`:
 
 ```powershell
-gh pr create --base main --head slice/05-polish-accessibility-and-security --title "Week 8 Campus Market Capstone" --body-file docs/PR_SUMMARY.md
+gh pr create --base slice/05-polish-accessibility-and-security --head feature/hold-cancellation-marketplace-refresh --title "Campus Market purchase and hold improvements" --body-file docs/PR_SUMMARY.md
 ```
 
 ## Verify the remote branch, commit, and PR
@@ -40,14 +40,14 @@ gh pr create --base main --head slice/05-polish-accessibility-and-security --tit
 Replace `<OWNER>` and `<REPO>` with the actual GitHub repository values, then compare the fetched remote hash to the intended local commit:
 
 ```powershell
-git ls-remote origin refs/heads/slice/05-polish-accessibility-and-security
+git ls-remote origin refs/heads/feature/hold-cancellation-marketplace-refresh
 git rev-parse --verify HEAD
 ```
 
 After push, the branch URL format is:
 
 ```text
-https://github.com/<OWNER>/<REPO>/tree/slice/05-polish-accessibility-and-security
+https://github.com/<OWNER>/<REPO>/tree/feature/hold-cancellation-marketplace-refresh
 ```
 
 The commit URL format is:

@@ -8,9 +8,9 @@
 
 ## 0:40–1:35 — What shipped
 
-“The product follows the twelve requirements in `SPEC.md`. Visitors browse twelve seeded listings with a naira price, seller name, and derived status. A signed-in buyer can hold an item for fifteen minutes, see the server-provided expiry as a countdown, and confirm the purchase. The seller can see the buyer-confirmed state, mark an item Sold, edit an unsold item, or remove it. Contact details are shown only to the seller or current holder. The app also has mobile-first screens, keyboard skip links, visible focus, server-side input checks, and security response headers.”
+“The product follows the requirements in `SPEC.md`. Visitors browse twelve seeded listings with a naira price, seller name, and derived status. A signed-in buyer can hold an item for fifteen minutes, see the server-provided expiry as a countdown, cancel their own hold early, or confirm a purchase through a fictional ₦10,000 demo wallet. Online payment is unavailable; an insufficient balance leaves the item held and unsold. A successful demo debit marks the item Sold and the screen says out of stock. The seller sees buyer confirmation, and can edit an unsold item or remove it. Contact details are shown only to the seller or current holder. The app also has mobile-first screens, keyboard skip links, visible focus, server-side input checks, and security response headers.”
 
-“The build was delivered in five branches: the walking skeleton; browse and sign-in; holds and races; confirmation plus seller actions; and accessibility and security polish. Keeping one slice per branch gave us a review boundary after each capability rather than a single large patch.”
+“The core build was delivered in five branches: the walking skeleton; browse and sign-in; holds and races; confirmation plus seller actions; and accessibility and security polish. This follow-up feature branch adds buyer cancellation and a shopping-focused visual refresh. Keeping one slice per branch gave us review boundaries rather than one large patch.”
 
 ## 1:35–2:30 — Where AI helped
 
@@ -30,9 +30,9 @@
 
 ## 4:40–5:35 — Verification and demo
 
-“The final verification passed TypeScript with `npx tsc --noEmit`, Vitest with 68 passing and 19 skipped tests, the production build, and `git diff --check`. The skipped tests are the Redis-backed cases because live credentials were not configured. In a local browser, the browse page was checked at 320 and 375 pixels; both widths had no horizontal overflow. Accessibility checks cover skip links and keyboard focus. We also verified escaped user text and the configured security headers.”
+“The final verification passed TypeScript with `npx tsc --noEmit`, Vitest with 84 passing and 25 skipped tests, the production build, and `git diff --check`. The skipped tests include Redis-backed cases because live credentials were not configured. In a local browser, the browse page was checked at 320 and 375 pixels; both widths had no horizontal overflow. Accessibility checks cover skip links and keyboard focus. We also verified escaped user text and the configured security headers.”
 
-“For a quick walkthrough, I would browse the twelve items, sign in with the fake credentials, open a listing, and show its hold and countdown. Then I would demonstrate seller confirmation/Sold controls and explain that a second concurrent buyer cannot win the same hold.”
+“For a quick walkthrough, I would browse the twelve items, use a status filter, sign in with the fake credentials, open a listing, and show its hold and countdown. I would then cancel the hold and show the available state and CTA return immediately. On another held listing, I would open Confirm purchase, choose online to show the unavailable message, then choose the demo account to show its fictional balance being debited and the item becoming out of stock. I would also demonstrate seller confirmation and explain that concurrent buyers cannot win the same hold or spend one demo balance twice.”
 
 ## 5:35–6:00 — Limits and close
 

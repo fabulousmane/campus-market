@@ -137,3 +137,37 @@ f7d2757 Add holds and race safety
 - Live Redis behavior using configured credentials; Redis tests were skipped without credentials.
 - A live deployed Vercel URL, deployment build, or deployed response headers.
 - A physical phone browser, touch behavior, or on-device assistive-technology behavior.
+
+## Follow-up feature branch verification
+
+The following supplemental verification was run on `feature/hold-cancellation-marketplace-refresh`, created from `slice/05-polish-accessibility-and-security`. It is a later working-tree verification snapshot; no commit for this feature branch had been created at capture time. The earlier Branch 5 verification above remains as historical context.
+
+### Test-first evidence
+
+Before feature implementation, the focused cancellation run reported **7 failed, 3 skipped** (Redis tests were skipped without credentials). Failures showed the Store did not expose `releaseHold`, the hold API did not export `DELETE`, and the HoldPanel had no cancellation action. After implementation, the focused cancellation, API, and UI tests passed.
+
+The demo-purchase tests were also written first. The pre-implementation run reported **6 failed, 10 passed**; failures exposed missing wallet methods and purchase-choice / out-of-stock UI. After implementation, focused API and UI tests passed, and the shared memory Store purchase contract passed. Redis contract tests remain skipped without configured credentials.
+
+A separate sold-state regression test then failed before correction: a non-buyer received HTTP 403 instead of the expected HTTP 409 after a successful purchase because the missing-hold check ran before the Sold check. The pure rule was reordered, and the focused test passed.
+
+### Current checks
+
+- `npx tsc --noEmit`: exit code `0`, no output.
+- `npx vitest run`: exit code `0`; **20 test files passed, 5 skipped; 84 tests passed, 25 skipped (109 total)**. Redis-backed tests were skipped because Redis credentials were not configured.
+- `npm run build`: exit code `0`; Next.js production build and TypeScript phase completed successfully. Routes include `/`, `/api/items/hold`, and `/items/[id]`.
+- `git diff --check`: passed.
+- Local browser at 320px: browse document width 305px; item detail width 320px.
+- Local browser at 375px: browse document width 360px; item detail width 375px.
+- Local keyboard check: keyboard navigation focused the skip link with `:focus-visible` and a solid focus outline.
+- Local buyer flow: sign in, hold an available item, observe the countdown and authorized contact card, cancel the hold, then observe “In Stock · Available,” the Hold CTA, and no contact card. The header active-hold count returned to zero.
+- Purchase behavior tests: successful ₦6,000 purchase leaves ₦4,000, repeated purchase does not debit twice, a ₦12,000 item leaves the ₦10,000 wallet/item/hold unchanged, and two simultaneous purchases cannot overdraw one wallet. HTTP tests also verify the online-unavailable response and Sold status after wallet payment.
+- Local purchase browser flow: the online option showed the unavailable message; wallet purchase charged ₦6,000 from ₦10,000 and showed “Purchase confirmed” plus “Out of stock.” A ₦12,000 listing showed insufficient funds/top-up guidance while preserving the active hold and unsold item.
+- Item-detail viewport: 320px content width 305px; 375px content width 360px, with no horizontal overflow. Keyboard Tab reached “Pay online” with visible focus.
+- Vercel CLI: installed globally; `vercel.cmd whoami` reports logged out, so no deployment was created.
+- Git: no remote is configured; branch changes remain uncommitted in this snapshot.
+
+### Follow-up checks not performed
+
+- Live Redis contract execution with credentials.
+- A deployed Vercel URL or its response headers.
+- A physical phone browser or on-device assistive technology.

@@ -59,3 +59,63 @@ export async function POST(request: Request): Promise<Response> {
 
   return Response.json({ hold: result.hold });
 }
+
+export async function DELETE(request: Request): Promise<Response> {
+  let body: unknown;
+
+  try {
+    body = await request.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return errorResponse(appError("INVALID_INPUT", "The hold release request must contain valid JSON."), 400);
+    }
+
+    throw error;
+  }
+
+  const parsed = parseHoldInput(body);
+
+  if (!parsed.success) {
+    return errorResponse(appError("INVALID_INPUT", "The hold release request is not valid."), 400);
+  }
+
+  const store = getStore();
+  const user = await getAuthenticatedUser(store, request);
+
+  if (!user) {
+    return errorResponse(appError("INVALID_LOGIN", "Please sign in before cancelling a hold."), 401);
+  }
+
+  const item = await store.getItem(parsed.data.itemId);
+
+  if (!item) {
+    return errorResponse(appError("INVALID_INPUT", "The requested item does not exist."), 404);
+  }
+
+  const hold = await store.getHold(item.id);
+
+  if (!hold) {
+    return errorResponse(appError("HOLD_EXPIRED", "There is no active hold to cancel."), 409);
+  }
+
+  if (hold.holderId !== user.id) {
+    return errorResponse(appError("NOT_HOLDER", "Only the current holder can cancel this hold."), 403);
+  }
+
+  const released = await store.releaseHold(item.id, user.id);
+
+  if (!released) {
+    const currentHold = await store.getHold(item.id);
+
+    if (currentHold && currentHold.holderId !== user.id) {
+      return errorResponse(
+        appError("NOT_HOLDER", "Only the current holder can cancel this hold."),
+        403
+      );
+    }
+
+    return errorResponse(appError("HOLD_EXPIRED", "There is no active hold to cancel."), 409);
+  }
+
+  return Response.json({ released: true });
+}

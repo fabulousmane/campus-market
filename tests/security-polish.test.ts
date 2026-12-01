@@ -29,6 +29,10 @@ describe("security and accessibility polish", () => {
     }
   });
 
+  it("allows the temporary preview tunnel to load development assets", () => {
+    expect(config.allowedDevOrigins).toContain("*.trycloudflare.com");
+  });
+
   it("uses only the eight allowed codes and preserves the exact error envelope", async () => {
     expect(ERROR_CODES).toEqual([
       "INVALID_LOGIN",

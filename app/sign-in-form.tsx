@@ -5,6 +5,7 @@ import { useState, type FormEvent } from "react";
 interface SignInFormProps {
   demoPhone: string;
   demoPassword: string;
+  initialError?: string;
 }
 
 interface LoginResponse {
@@ -14,10 +15,14 @@ interface LoginResponse {
   };
 }
 
-export default function SignInForm({ demoPhone, demoPassword }: SignInFormProps) {
+export default function SignInForm({
+  demoPhone,
+  demoPassword,
+  initialError = ""
+}: SignInFormProps) {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
   const [submitting, setSubmitting] = useState(false);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -58,7 +63,12 @@ export default function SignInForm({ demoPhone, demoPassword }: SignInFormProps)
         <span>Phone: {demoPhone}</span>
         <span>Password: {demoPassword}</span>
       </aside>
-      <form className="sign-in-form" onSubmit={submit}>
+      <form
+        action="/api/auth/login"
+        className="sign-in-form"
+        method="post"
+        onSubmit={submit}
+      >
         <label htmlFor="phone">Demo phone number</label>
         <input
           autoComplete="off"
@@ -82,7 +92,14 @@ export default function SignInForm({ demoPhone, demoPassword }: SignInFormProps)
           type="password"
           value={password}
         />
-        {error && <p className="form-error" role="alert">{error}</p>}
+        <p
+          className="form-error"
+          hidden={!error}
+          id="sign-in-error"
+          role="alert"
+        >
+          {error}
+        </p>
         <button className="primary-button" disabled={submitting} type="submit">
           {submitting ? "Signing in…" : "Sign in to browse"}
         </button>

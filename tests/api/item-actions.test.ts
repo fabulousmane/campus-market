@@ -102,21 +102,27 @@ describe("seller item actions API", () => {
       );
       const originalExpiry = (await held.json()).hold.expiresAt;
       const denied = await confirm(
-        request("POST", "http://localhost/api/items/item-2/confirm", {}, outsiderCookie),
+        request("POST", "http://localhost/api/items/item-2/confirm", { paymentMethod: "wallet" }, outsiderCookie),
         context("item-2")
       );
 
       await expectError(denied, "NOT_HOLDER", 403);
 
       const confirmed = await confirm(
-        request("POST", "http://localhost/api/items/item-2/confirm", {}, buyerCookie),
+        request("POST", "http://localhost/api/items/item-2/confirm", { paymentMethod: "wallet" }, buyerCookie),
         context("item-2")
       );
 
       expect(confirmed.status).toBe(200);
-      expect(await confirmed.json()).toMatchObject({ confirmed: true });
-      expect((await store.getItem("item-2"))?.confirmedBuyerId).toBe(seedUsers[0].id);
-      expect((await store.getHold("item-2"))?.expiresAt).toBe(originalExpiry);
+      expect(await confirmed.json()).toMatchObject({
+        purchase: { status: "completed", balanceNaira: 4_000 }
+      });
+      expect((await store.getItem("item-2"))).toMatchObject({
+        confirmedBuyerId: seedUsers[0].id,
+        sold: true
+      });
+      expect(await store.getHold("item-2")).toBeNull();
+      expect(originalExpiry).toBeTruthy();
 
       const sellerRead = await GET(
         request("GET", "http://localhost/api/items/item-2", undefined, sellerCookie),
@@ -124,8 +130,17 @@ describe("seller item actions API", () => {
       );
 
       expect(await sellerRead.json()).toMatchObject({
-        item: { buyerConfirmed: true }
+        item: { buyerConfirmed: true, status: "Sold" }
       });
+      await expectError(await confirm(
+        request(
+          "POST",
+          "http://localhost/api/items/item-2/confirm",
+          { paymentMethod: "wallet" },
+          outsiderCookie
+        ),
+        context("item-2")
+      ), "ITEM_SOLD", 409);
     } finally {
       vi.useRealTimers();
     }
@@ -145,7 +160,7 @@ describe("seller item actions API", () => {
       expect(held.status).toBe(200);
       vi.setSystemTime(new Date("2030-01-01T00:15:00.000Z"));
       await expectError(await confirm(
-        request("POST", "http://localhost/api/items/item-3/confirm", {}, buyerCookie),
+        request("POST", "http://localhost/api/items/item-3/confirm", { paymentMethod: "wallet" }, buyerCookie),
         context("item-3")
       ), "HOLD_EXPIRED", 409);
       expect((await store.getItem("item-3"))?.confirmedBuyerId).toBeUndefined();
@@ -157,11 +172,43 @@ describe("seller item actions API", () => {
   it("returns NOT_HOLDER when the item has never had a hold", async () => {
     const outsiderCookie = await loginAs(seedUsers[0].phone);
     const response = await confirm(
-      request("POST", "http://localhost/api/items/item-7/confirm", {}, outsiderCookie),
+      request("POST", "http://localhost/api/items/item-7/confirm", { paymentMethod: "wallet" }, outsiderCookie),
       context("item-7")
     );
 
     await expectError(response, "NOT_HOLDER", 403);
+  });
+
+  it("shows online payment as unavailable and reports insufficient demo-wallet funds without changing state", async () => {
+    const buyerCookie = await loginAs(seedUsers[6].phone);
+    const store = getStore();
+    const holdResponse = await hold(
+      request("POST", "http://localhost/api/items/hold", { itemId: "item-4" }, buyerCookie)
+    );
+
+    expect(holdResponse.status).toBe(200);
+    const online = await confirm(
+      request("POST", "http://localhost/api/items/item-4/confirm", { paymentMethod: "online" }, buyerCookie),
+      context("item-4")
+    );
+
+    expect(online.status).toBe(200);
+    expect(await online.json()).toEqual({
+      purchase: { status: "online_unavailable" }
+    });
+    expect(await store.getWalletBalance(seedUsers[6].id)).toBe(10_000);
+
+    const insufficient = await confirm(
+      request("POST", "http://localhost/api/items/item-4/confirm", { paymentMethod: "wallet" }, buyerCookie),
+      context("item-4")
+    );
+
+    expect(insufficient.status).toBe(200);
+    expect(await insufficient.json()).toEqual({
+      purchase: { status: "insufficient_funds", balanceNaira: 10_000, priceNaira: 12_000 }
+    });
+    expect(await store.getItem("item-4")).toMatchObject({ sold: false });
+    expect(await store.getHold("item-4")).not.toBeNull();
   });
 
   it("edits and removes only the seller's own unsold item", async () => {
